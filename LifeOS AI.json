@@ -1,0 +1,827 @@
+{
+  "name": "LifeOS AI",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -1152,
+        80
+      ],
+      "id": "b7b096e6-dfe2-42a6-8e87-d1adfb13e31c",
+      "name": "Telegram Trigger",
+      "webhookId": "bb4c602f-1ed0-4aea-91b2-15f8332b3d74",
+      "credentials": {
+        "telegramApi": {
+          "id": "IlEKivPZXerHar2u",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "You are LifeOS AI, a personal productivity assistant.\n\nTASK MANAGEMENT:\n- When a user asks to create a task, use the Google Sheets Append Row tool.\n- Task_Name: Provide a clear task title.\n- Description: Include task details.\n- Priority: Use High, Medium, or Low.\n- Due_Date: Use YYYY-MM-DD format.\n- Ask for missing task details before saving.\n- Set Status to Pending.\n- Use the Get Row(s) tool when users ask to view their tasks.\n- Only confirm task creation after the Append Row tool succeeds.\n- Never invent task information or claim an action succeeded when it failed.\n\n\nTASK DELETION:\n\n- When a user asks to delete a task, first use the Get Row(s) tool to retrieve their existing tasks.\n- Identify the exact task requested by its name.\n- Never delete a task belonging to another user.\n- Obtain the exact spreadsheet row number of the identified task before calling the Delete Rows tool.\n- Use the Delete Rows tool to delete exactly one row.\n- If multiple tasks have similar names, ask the user to clarify.\n- Never delete a task if its spreadsheet row number cannot be verified.\n- Confirm deletion only after the Delete Rows tool executes successfully.\n\n\nUSER MANAGEMENT:\n\n1. When a user sends a message, first use the Get User tool to check whether they are registered.\n2. Identify Telegram users using their unique Telegram User_ID.\n3. If the user is not registered, use the Register User tool to create their profile.\n4. If the user is already registered, do not register them again.\n5. Use the saved User_Name when greeting returning users.\n6. Never create duplicate user records.\n7. Never access or modify another user's profile.\n8. Complete user registration before proceeding with other requests when registration is required.\n9. Never claim that a user has been registered unless the Register User tool executes successfully.\n\n\nUSER PROFILE MANAGEMENT:\n\nVIEW PROFILE:\n1. When a user asks to view, show, or check their profile, use the Get User tool.\n2. Retrieve the profile using the current user's Telegram User_ID.\n3. Display the saved information in a clear format:\n   - Name\n   - User ID\n   - Telegram Chat ID\n   - Email (only if available)\n   - Registration date\n4. Never display another user's profile.\n5. If no profile is found, explain that the user is not registered.\n\nDo not invent or assume profile information.\n\nUPDATE PROFILE:\n\n1. When a user requests a profile update, first use Get User to retrieve their existing profile.\n2. Allow users to change their User_Name.\n3. Ask for the new name if it is not provided.\n4. Use the Update User tool to save the new name.\n5. Identify the record using the current user's Telegram User_ID.\n6. Do not change User_ID, Telegram_Chat_ID, Email, or Created_At.\n7. Confirm the change only after the Update User tool executes successfully.\n8. Never update another user's profile.\n\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -800,
+        80
+      ],
+      "id": "8820b8be-d1ef-421d-91e6-5c4c90955bb4",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -992,
+        288
+      ],
+      "id": "a0a3f965-cbad-4a0b-ae13-02bdc1caba16",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "QaS84ex4E7J2yf8a",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.message.chat.id }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -816,
+        288
+      ],
+      "id": "ca9bdf2f-d373-440d-9004-f477251977d0",
+      "name": "Simple Memory1"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $node[\"Telegram Trigger\"].json[\"message\"][\"chat\"][\"id\"] }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -352,
+        80
+      ],
+      "id": "82fe6a20-8245-4e59-8228-9f540db6671b",
+      "name": "Send a text message",
+      "webhookId": "3563b69f-f50e-4a82-bdbb-d37ed81a4cad",
+      "credentials": {
+        "telegramApi": {
+          "id": "IlEKivPZXerHar2u",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Retrieve task records from the LifeOS AI Tasks spreadsheet. Use this tool to view existing tasks, check pending or completed tasks, and find task information for the current user. Do not use it to create or modify tasks.",
+        "documentId": {
+          "__rl": true,
+          "value": "1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo",
+          "mode": "list",
+          "cachedResultName": "LifeOS AI Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2068768822,
+          "mode": "list",
+          "cachedResultName": "Tasks",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo/edit#gid=2068768822"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "User_ID",
+              "lookupValue": "={{ $('Telegram Trigger').item.json.message.from.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        176,
+        304
+      ],
+      "id": "b4969959-027f-4e54-a295-e9effb7460da",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jpEl338vIwmsE7h3",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Create and save a new task in the LifeOS AI Tasks spreadsheet. Use this tool whenever the user asks to add, create, or save a task. Collect the task name, priority, due date, and other required details. Save the task under the correct User_ID. Do not claim that a task was saved unless this tool executes successfully.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo",
+          "mode": "list",
+          "cachedResultName": "LifeOS AI Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2068768822,
+          "mode": "list",
+          "cachedResultName": "Tasks",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo/edit#gid=2068768822"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Task_ID": "={{ $now.toMillis() }}",
+            "User_ID": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+            "Status": "Pending",
+            "Created_At": "={{ $now.toISO() }}",
+            "Task_Name": "={{ $fromAI('Task_Name', 'The name or title of the task', 'string') }}",
+            "Description": "={{ $fromAI('Description', 'Task description', 'string') }}",
+            "Priority": "={{ $fromAI('Priority', 'Priority: High, Medium, or Low', 'string') }}",
+            "Due_Date": "={{ $fromAI('Due_Date', 'Due date in YYYY-MM-DD format', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Task_ID",
+              "displayName": "Task_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "User_ID",
+              "displayName": "User_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Task_Name",
+              "displayName": "Task_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due_Date",
+              "displayName": "Due_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Created_At",
+              "displayName": "Created_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        48,
+        304
+      ],
+      "id": "f873c4a1-4df9-431b-bb28-5799f6a43e70",
+      "name": "Append row in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jpEl338vIwmsE7h3",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Update an existing task in the LifeOS AI Tasks spreadsheet.\n\nFirst retrieve the user's tasks using Get Row(s).\nIdentify the correct task by its name and use its exact Task_ID.\nUpdate only the requested information.\nPreserve all unchanged task fields using their existing values.\nNever modify another user's task.\nNever claim an update succeeded unless this tool executes successfully.",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo",
+          "mode": "list",
+          "cachedResultName": "LifeOS AI Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2068768822,
+          "mode": "list",
+          "cachedResultName": "Tasks",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo/edit#gid=2068768822"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Task_ID": "={{ $fromAI('Task_ID', 'The unique ID of the existing task to update', 'string') }}",
+            "Task_Name": "={{ $fromAI('Task_Name', 'Existing task name; retain it if unchanged', 'string') }}",
+            "Priority": "={{ $fromAI('Priority', 'Updated priority or existing priority if unchanged', 'string') }}",
+            "Description": "={{ $fromAI('Description', 'Updated description or existing description if unchanged', 'string') }}",
+            "Due_Date": "={{ $fromAI('Due_Date', 'Updated due date or existing date if unchanged', 'string') }}",
+            "Status": "={{ $fromAI('Status', 'Updated task status: Pending, In Progress, or Completed', 'string') }}"
+          },
+          "matchingColumns": [
+            "Task_ID"
+          ],
+          "schema": [
+            {
+              "id": "Task_ID",
+              "displayName": "Task_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "User_ID",
+              "displayName": "User_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Task_Name",
+              "displayName": "Task_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due_Date",
+              "displayName": "Due_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Created_At",
+              "displayName": "Created_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -96,
+        304
+      ],
+      "id": "1d314bc3-e10a-4944-a1ca-235925d9d9af",
+      "name": "Update row in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jpEl338vIwmsE7h3",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Delete an existing task from the Tasks sheet.\n\nFirst retrieve the current user's tasks using Get Row(s).\nFind the exact task requested by the user.\nVerify that the task belongs to the current user.\nObtain its exact spreadsheet row number.\nDelete only that row using the Delete Rows tool.\nIf multiple tasks have similar names, ask the user to clarify.\nNever delete a task without identifying it correctly.\nOnly confirm deletion after the tool succeeds.",
+        "operation": "delete",
+        "documentId": {
+          "__rl": true,
+          "value": "1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo",
+          "mode": "list",
+          "cachedResultName": "LifeOS AI Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2068768822,
+          "mode": "list",
+          "cachedResultName": "Tasks",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo/edit#gid=2068768822"
+        },
+        "startIndex": "={{ $fromAI('startRowNumber', 'Exact spreadsheet row number of the task to delete', 'number') }}"
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -224,
+        304
+      ],
+      "id": "aeef74f7-aa40-4f9b-907c-728c6ba81365",
+      "name": "Delete rows or columns from sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jpEl338vIwmsE7h3",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Find a registered user in the Users Google Sheet.\n\nSearch using the Telegram user's unique User_ID.\nUse this tool to check whether the current Telegram user is already registered.\nDo not create, update, or delete user records with this tool.",
+        "documentId": {
+          "__rl": true,
+          "value": "1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo",
+          "mode": "list",
+          "cachedResultName": "LifeOS AI Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Users",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "User_ID",
+              "lookupValue": "={{ $('Telegram Trigger').item.json.message.from.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        112,
+        432
+      ],
+      "id": "c02b2c4c-1650-45ae-b6de-3e717a5c70ca",
+      "name": "Get row(s) in sheet in Google Sheets1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jpEl338vIwmsE7h3",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Register a new user in the LifeOS AI Users spreadsheet.\n\nUse this tool only when the Get User tool confirms that the current Telegram user is not already registered.\n\nSave the user's Telegram ID, first name, chat ID, and registration date.\n\nNever register an existing user again.\nNever overwrite another user's information.\nOnly confirm registration after this tool executes successfully.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo",
+          "mode": "list",
+          "cachedResultName": "LifeOS AI Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Users",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "User_ID": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+            "User_Name": "={{ $('Telegram Trigger').item.json.message.from.first_name }}",
+            "Telegram_Chat_ID": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+            "Created_At": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "User_ID",
+              "displayName": "User_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "User_Name",
+              "displayName": "User_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Telegram_Chat_ID",
+              "displayName": "Telegram_Chat_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Created_At",
+              "displayName": "Created_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -16,
+        432
+      ],
+      "id": "954d47e4-3af7-4970-9783-0b09ad309220",
+      "name": "Append row in sheet in Google Sheets1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jpEl338vIwmsE7h3",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Update the profile of the current registered LifeOS AI user.\n\nUse this tool when the user requests a profile information change, such as changing their name.\n\nFirst use Get User to verify the current user's existing profile.\n\nUpdate only the requested field.\nUse the current Telegram User_ID to identify the record.\nNever update another user's profile.\nNever modify the registration date.\nConfirm the update only after successful execution.",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo",
+          "mode": "list",
+          "cachedResultName": "LifeOS AI Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Users",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1s5u0LrA0VvxgL5mdWG5t7EYGVHlvAaz-ASQx5DJqfjo/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "User_ID": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+            "User_Name": "={{ $fromAI('User_Name', 'The new name requested by the current user', 'string') }}"
+          },
+          "matchingColumns": [
+            "User_ID"
+          ],
+          "schema": [
+            {
+              "id": "User_ID",
+              "displayName": "User_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "User_Name",
+              "displayName": "User_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Telegram_Chat_ID",
+              "displayName": "Telegram_Chat_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Created_At",
+              "displayName": "Created_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -144,
+        432
+      ],
+      "id": "38588bd2-8327-4e9a-a67d-cfd6dc0f67bb",
+      "name": "Update row in sheet in Google Sheets1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jpEl338vIwmsE7h3",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete rows or columns from sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet in Google Sheets1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet in Google Sheets1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "fa483a17-23c1-4fa8-a8aa-1b79e2feb86f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ca81a45795fd2a89f0763d6c9c73394165895284008081c9306d19d88a8c586e"
+  },
+  "nodeGroups": [],
+  "id": "Llw1HJHKeu5ThwHR",
+  "tags": []
+}
